@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Reset Awareness Video</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0d1117;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 24px;
+    font-family: 'DM Sans', Arial, sans-serif;
+  }
+  .vp-wrap {
+    background: #0d1117; border-radius: 16px; overflow: hidden;
+    width: 100%; max-width: 720px; display: flex; flex-direction: column;
+    border: 0.5px solid #30363d;
+  }
+  .vp-header {
+    background: #161b22; padding: 10px 16px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 0.5px solid #30363d;
+  }
+  .vp-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .vp-title {
+    flex: 1; text-align: center; font-size: 12px; color: #8b949e;
+    font-family: 'Space Mono', monospace; letter-spacing: 0.5px;
+  }
+  .vp-badge {
+    font-size: 10px; background: #1f6feb; color: #cae8ff;
+    padding: 2px 8px; border-radius: 20px; font-weight: 500;
+  }
+  .scene-area {
+    flex: 1; position: relative; min-height: 360px;
+    background: #0d1117; overflow: hidden;
+  }
+  .scene-bg {
+    position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 120px; opacity: 0.05;
+    pointer-events: none; user-select: none;
+  }
+  .scene-content {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 130px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .character { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .char-avatar {
+    width: 76px; height: 76px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; border: 3px solid #30363d;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .char-agent .char-avatar { background: #1a2744; border-color: #1f6feb; }
+  .char-user  .char-avatar { background: #1a2420; border-color: #2ea043; }
+  .char-speaking .char-avatar { transform: scale(1.1); box-shadow: 0 0 0 5px rgba(31,111,235,0.2); }
+  .char-user.char-speaking .char-avatar { box-shadow: 0 0 0 5px rgba(46,160,67,0.2); }
+  .char-name { font-size: 11px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; }
+  .speaking-dots { display: flex; gap: 4px; height: 14px; align-items: center; opacity: 0; transition: opacity 0.3s; }
+  .char-speaking .speaking-dots { opacity: 1; }
+  .speaking-dots span { width: 5px; height: 5px; border-radius: 50%; background: #1f6feb; animation: bounce 0.7s infinite; }
+  .char-user .speaking-dots span { background: #2ea043; }
+  .speaking-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .speaking-dots span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  .divider { width: 1px; height: 100px; background: #21262d; margin: 0 40px; }
+  .dialog-box {
+    position: absolute; bottom: 16px; left: 16px; right: 16px;
+    background: #161b22; border: 0.5px solid #30363d;
+    border-radius: 12px; padding: 14px 16px; min-height: 100px;
+  }
+  .dialog-badge { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; margin-bottom: 8px; }
+  .badge-intro    { background: #21262d; color: #8b949e; }
+  .badge-m1       { background: #1a3a5c; color: #79c0ff; }
+  .badge-m2       { background: #1a3a2c; color: #56d364; }
+  .badge-m3       { background: #3a1a3a; color: #d2a8ff; }
+  .badge-reminder { background: #3a2a1a; color: #f0a83a; }
+  .dialog-text { font-size: 14px; color: #e6edf3; line-height: 1.6; min-height: 48px; }
+  .cursor { display: inline-block; width: 2px; height: 14px; background: #58a6ff; vertical-align: middle; margin-left: 2px; animation: blink 0.9s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .info-card {
+    position: absolute; top: 14px; right: 14px;
+    background: #161b22; border: 0.5px solid #30363d;
+    border-radius: 10px; padding: 10px 14px; max-width: 210px;
+    opacity: 0; transform: translateY(-6px);
+    transition: opacity 0.4s, transform 0.4s; pointer-events: none;
+  }
+  .info-card.show { opacity: 1; transform: translateY(0); }
+  .info-card-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #8b949e; margin-bottom: 8px; font-weight: 600; }
+  .info-item { display: flex; gap: 8px; margin-bottom: 5px; font-size: 12px; color: #cae8ff; line-height: 1.4; }
+  .info-item::before { content: '▸'; color: #58a6ff; flex-shrink: 0; }
+  .scene-label {
+    position: absolute; top: 14px; left: 14px;
+    background: #21262d; border: 0.5px solid #30363d;
+    border-radius: 6px; padding: 4px 10px;
+    font-size: 11px; color: #8b949e; font-family: 'Space Mono', monospace;
+  }
+  .voice-indicator {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    background: #1a2744; border: 0.5px solid #1f6feb;
+    border-radius: 20px; padding: 4px 12px; font-size: 11px; color: #79c0ff;
+    display: none; align-items: center; gap: 6px; white-space: nowrap; z-index: 5;
+  }
+  .voice-indicator.show { display: flex; }
+  .voice-wave { display: flex; gap: 2px; align-items: center; }
+  .voice-wave span { width: 3px; border-radius: 2px; background: #1f6feb; animation: wave 0.6s infinite; }
+  .voice-wave span:nth-child(1){height:6px;  animation-delay:0s;}
+  .voice-wave span:nth-child(2){height:10px; animation-delay:0.1s;}
+  .voice-wave span:nth-child(3){height:14px; animation-delay:0.2s;}
+  .voice-wave span:nth-child(4){height:10px; animation-delay:0.3s;}
+  .voice-wave span:nth-child(5){height:6px;  animation-delay:0.4s;}
+  @keyframes wave { 0%,100%{transform:scaleY(0.5);opacity:0.5} 50%{transform:scaleY(1);opacity:1} }
+  .controls-wrap { background: #161b22; padding: 10px 16px 12px; border-top: 0.5px solid #21262d; }
+  .progress-track { width: 100%; height: 3px; background: #21262d; border-radius: 2px; margin-bottom: 10px; cursor: pointer; }
+  .progress-fill { height: 100%; background: #1f6feb; border-radius: 2px; pointer-events: none; transition: width 0.1s linear; }
+  .controls-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: none; border: 0.5px solid #30363d; color: #e6edf3;
+    border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+    font-family: 'DM Sans', Arial, sans-serif;
+    display: flex; align-items: center; gap: 6px;
+    transition: background 0.2s, border-color 0.2s; white-space: nowrap;
+  }
+  .btn:hover { background: #21262d; border-color: #8b949e; }
+  .btn.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .btn.primary:hover { background: #388bfd; }
+  .btn.muted { background: #21262d; border-color: #30363d; color: #8b949e; }
+  .btn svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
+  .dots-wrap { display: flex; gap: 6px; align-items: center; margin: 0 4px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #30363d; cursor: pointer; transition: background 0.2s, transform 0.2s; border: none; padding: 0; }
+  .dot.active { background: #1f6feb; transform: scale(1.3); }
+  .dot.done   { background: #2ea043; }
+  .timer { margin-left: auto; font-size: 11px; color: #8b949e; font-family: 'Space Mono', monospace; white-space: nowrap; }
+  .replay-overlay {
+    position: absolute; inset: 0; background: rgba(13,17,23,0.88);
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 16px; z-index: 10;
+  }
+  .replay-overlay.show { display: flex; }
+  .replay-overlay p { color: #8b949e; font-size: 14px; }
+  .replay-btn {
+    background: #1f6feb; color: #fff; border: none; border-radius: 8px;
+    padding: 10px 24px; font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', Arial, sans-serif;
+  }
+  .replay-btn:hover { background: #388bfd; }
+  .vol-wrap { display: flex; align-items: center; gap: 6px; }
+  .vol-wrap input[type=range] { width: 70px; accent-color: #1f6feb; cursor: pointer; }
+  .vol-label { font-size: 11px; color: #8b949e; min-width: 28px; font-family: 'Space Mono', monospace; }
+</style>
+</head>
+<body>
+<div class="vp-wrap">
+  <div class="vp-header">
+    <div class="vp-dot" style="background:#ff5f57"></div>
+    <div class="vp-dot" style="background:#febc2e"></div>
+    <div class="vp-dot" style="background:#28c840"></div>
+    <div class="vp-title">password_reset_awareness.mp4</div>
+    <div class="vp-badge">Kohl's</div>
+  </div>
+  <div class="scene-area">
+    <div class="scene-bg">🔐</div>
+    <div class="scene-label" id="sceneLabel">Scene 1 / 7</div>
+    <div class="voice-indicator" id="voiceIndicator">
+      <div class="voice-wave"><span></span><span></span><span></span><span></span><span></span></div>
+      <span id="voiceName">Agent speaking...</span>
+    </div>
+    <div class="info-card" id="infoCard">
+      <div class="info-card-title" id="infoTitle"></div>
+      <div id="infoItems"></div>
+    </div>
+    <div class="scene-content">
+      <div class="character char-agent" id="agentChar">
+        <div class="char-avatar">👨‍💼</div>
+        <div class="speaking-dots"><span></span><span></span><span></span></div>
+        <div class="char-name">Agent</div>
+      </div>
+      <div class="divider"></div>
+      <div class="character char-user" id="userChar">
+        <div class="char-avatar">👤</div>
+        <div class="speaking-dots"><span></span><span></span><span></span></div>
+        <div class="char-name">User</div>
+      </div>
+    </div>
+    <div class="dialog-box">
+      <div id="dialogBadge"></div>
+      <div class="dialog-text" id="dialogText"></div>
+    </div>
+    <div class="replay-overlay" id="replayOverlay">
+      <p>🎬 Video complete!</p>
+      <button class="replay-btn" onclick="replay()">▶ Watch Again</button>
+    </div>
+  </div>
+  <div class="controls-wrap">
+    <div class="progress-track" id="progressTrack">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="controls-row">
+      <button class="btn" onclick="prevScene()">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6v12z"/></svg> Prev
+      </button>
+      <button class="btn primary" id="playBtn" onclick="togglePlay()">
+        <svg id="playIcon" viewBox="0 0 24 24"><path id="playIconPath" d="M8 5v14l11-7z"/></svg>
+        <span id="playLabel">Play</span>
+      </button>
+      <button class="btn" onclick="nextScene()">
+        Next <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6v12z"/></svg>
+      </button>
+      <button class="btn" id="muteBtn" onclick="toggleMute()">
+        <svg viewBox="0 0 24 24"><path id="muteIconPath" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        <span id="muteLabel">Mute</span>
+      </button>
+      <div class="vol-wrap">
+        <svg style="width:14px;height:14px;fill:#8b949e;flex-shrink:0" viewBox="0 0 24 24"><path d="M18.5 12A4.5 4.5 0 0 0 16 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+        <input type="range" min="0" max="100" value="90" id="volSlider" oninput="setVolume(this.value)">
+        <span class="vol-label" id="volLabel">90%</span>
+      </div>
+      <div class="dots-wrap" id="dotsWrap"></div>
+      <div class="timer" id="timer">0:00 / 0:00</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Icon paths ──
+const PLAY_PATH  = "M8 5v14l11-7z";
+const PAUSE_PATH = "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
+const MUTED_PATH = "M16.5 12A4.5 4.5 0 0 0 14 7.97v2.51l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25A6.956 6.956 0 0 1 14 18.98v2.06A8.99 8.99 0 0 0 17.54 19l2.19 2.19L21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z";
+const UNMUTED_PATH = "M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z";
+
+// ── Scenes ──
+const scenes = [
+  {
+    speaker:"agent", badge:"badge-intro", badgeText:"🎙 Introduction",
+    text:"Hi there! I understand you need help resetting your Kohl's password. No worries — there are three easy methods available. Let me walk you through each one clearly so you can pick what works best for you.",
+    info: null
+  },
+  {
+    speaker:"user", badge:"badge-intro", badgeText:"🙋 User",
+    text:"Yes, I keep getting locked out right before my shift! I'm not sure what to do. Can you please explain all the options?",
+    info: null
+  },
+  {
+    speaker:"agent", badge:"badge-m1", badgeText:"📞 Method 1 — Automated Phone System",
+    text:"First option: Call our automated system at 262-703-1515. Listen to all prompts carefully and select Self-Care Password Reset. Enter your Employee Number and the last 5 digits of your Social Security Number. The system will give you a temporary password valid for 2 days. Write it down on paper to avoid confusion!",
+    info:{ title:"📞 Phone Reset — Key Details", items:["Call: 262-703-1515","Choose: Self-Care Password Reset","Enter: Employee No. + Last 5 of SSN","Temp password valid for 2 days","Write it down immediately!"] }
+  },
+  {
+    speaker:"agent", badge:"badge-m2", badgeText:"🌐 Method 2 — Self-Service Web Portal",
+    text:"Second option: Open your browser and go to kohls dot identitynow dot com slash passwordreset. Answer your pre-set security questions to verify your identity, then create a new password instantly. This is the fastest and most independent option — no one else involved!",
+    info:{ title:"🌐 Portal Reset — Key Details", items:["URL: kohls.identitynow.com","/passwordreset","Verify via: Security questions","Result: New password instantly","Works anytime, 24/7"] }
+  },
+  {
+    speaker:"agent", badge:"badge-m3", badgeText:"👔 Method 3 — Manager-Approved Reset",
+    text:"Third option: If you prefer, I can reset it from my end — but I need your manager's approval first. Your manager will receive an email request. They need to open it and reply with the word Approved. Once I receive that confirmation, I will reset your password and send it securely to your manager.",
+    info:{ title:"👔 Manager Reset — Key Details", items:["Agent sends request to manager","Manager replies: Approved","Agent resets the password","New password sent to manager","Manager shares it with you"] }
+  },
+  {
+    speaker:"user", badge:"badge-intro", badgeText:"🙋 User",
+    text:"That's super clear, thank you! I'll try the web portal first. By the way — what happens when my password is about to expire? I always forget until it's too late!",
+    info: null
+  },
+  {
+    speaker:"agent", badge:"badge-reminder", badgeText:"🔔 Password Expiry Reminders",
+    text:"Great question! You'll receive a proactive reminder email before your password expires — so no more last-minute lockouts. That email includes a short awareness video just like this one, explaining reset steps, security do's and don'ts, and how to stay ahead of expiry. You're all set!",
+    info:{ title:"🔔 Reminder System", items:["Email sent before expiry date","Includes this awareness video","Covers do's and don'ts","Reduces support call volume","Keeps you secure and on time"] }
+  }
+];
+
+// ── State ──
+let currentScene = 0;
+let isPlaying    = false;
+let isMuted      = false;
+let volume       = 0.9;
+let typeTimer    = null;
+let sessionId    = 0;   // ← KEY FIX: unique ID per play session, cancels old ones
+
+// Progress
+let sceneProgress = 0;  // 0 to 1 within current scene
+let rafId = null;
+let speechStart = null;
+let speechDuration = 0;
+
+// ── Speech ──
+const synth = window.speechSynthesis;
+let agentVoice = null;
+let userVoice  = null;
+
+function loadVoices() {
+  const v = synth.getVoices();
+  if (!v.length) return;
+  const en = v.filter(x => x.lang.startsWith('en'));
+  agentVoice = en.find(x => /david|mark|daniel|james|guy|richard/i.test(x.name))
+             || en.find(x => /male/i.test(x.name))
+             || en[0] || v[0];
+  userVoice  = en.find(x => /zira|susan|karen|samantha|victoria|female/i.test(x.name))
+             || en.find(x => x !== agentVoice)
+             || agentVoice;
+}
+synth.onvoiceschanged = loadVoices;
+loadVoices();
+
+// speak() — returns Promise, resolves when done or cancelled
+// mySession: if session changed mid-speech, resolve immediately (don't advance)
+function speak(text, speaker, mySession) {
+  return new Promise(resolve => {
+    synth.cancel();
+    document.getElementById('voiceIndicator').classList.remove('show');
+
+    if (isMuted) { resolve('done'); return; }
+
+    // Small delay so cancel() fully clears before new utterance
+    setTimeout(() => {
+      if (sessionId !== mySession) { resolve('cancelled'); return; }
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.volume = volume;
+      utter.rate   = 0.92;
+      utter.pitch  = speaker === 'agent' ? 0.85 : 1.2;
+      utter.voice  = speaker === 'agent' ? agentVoice : userVoice;
+
+      document.getElementById('voiceName').textContent =
+        speaker === 'agent' ? 'Agent speaking...' : 'User speaking...';
+      document.getElementById('voiceIndicator').classList.add('show');
+
+      // Estimate duration for progress bar
+      speechDuration = text.length * 55; // ~55ms per char at rate 0.92
+      speechStart = Date.now();
+
+      utter.onstart = () => { if (sessionId !== mySession) { synth.cancel(); resolve('cancelled'); } };
+      utter.onend   = () => { document.getElementById('voiceIndicator').classList.remove('show'); resolve('done'); };
+      utter.onerror = () => { document.getElementById('voiceIndicator').classList.remove('show'); resolve('done'); };
+
+      synth.speak(utter);
+    }, 120);
+  });
+}
+
+function hardStop() {
+  sessionId++;           // invalidates all pending speak() promises
+  synth.cancel();
+  clearInterval(typeTimer);
+  cancelAnimationFrame(rafId);
+  document.getElementById('voiceIndicator').classList.remove('show');
+  speechStart = null;
+}
+
+// ── Progress bar ──
+function fmt(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+
+function startProgressRAF(mySession) {
+  cancelAnimationFrame(rafId);
+  const totalScenes = scenes.length;
+
+  function tick() {
+    if (sessionId !== mySession) return;
+    const sceneFraction = currentScene / totalScenes;
+    let withinFraction = 0;
+    if (speechStart && speechDuration > 0) {
+      withinFraction = Math.min((Date.now() - speechStart) / speechDuration, 1) / totalScenes;
+    }
+    const pct = Math.min((sceneFraction + withinFraction) * 100, 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+
+    const totalEstimate = totalScenes * 7000;
+    const elapsed = (sceneFraction + withinFraction) * totalEstimate;
+    document.getElementById('timer').textContent = `${fmt(elapsed)} / ${fmt(totalEstimate)}`;
+    rafId = requestAnimationFrame(tick);
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+// ── Typewriter ──
+function typeWrite(text, el) {
+  clearInterval(typeTimer);
+  el.innerHTML = '';
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+  el.appendChild(cursor);
+  let i = 0;
+  typeTimer = setInterval(() => {
+    if (i < text.length) {
+      el.insertBefore(document.createTextNode(text[i++]), cursor);
+    } else {
+      clearInterval(typeTimer);
+      cursor.remove();
+    }
+  }, 18);
+}
+
+// ── Render visuals only ──
+function renderVisuals(idx) {
+  const s = scenes[idx];
+  document.getElementById('agentChar').classList.toggle('char-speaking', s.speaker === 'agent');
+  document.getElementById('userChar').classList.toggle('char-speaking',  s.speaker === 'user');
+  document.getElementById('dialogBadge').innerHTML =
+    `<span class="dialog-badge ${s.badge}">${s.badgeText}</span>`;
+  typeWrite(s.text, document.getElementById('dialogText'));
+  document.getElementById('sceneLabel').textContent = `Scene ${idx+1} / ${scenes.length}`;
+  const card = document.getElementById('infoCard');
+  if (s.info) {
+    document.getElementById('infoTitle').textContent = s.info.title;
+    document.getElementById('infoItems').innerHTML =
+      s.info.items.map(i => `<div class="info-item">${i}</div>`).join('');
+    setTimeout(() => card.classList.add('show'), 300);
+  } else {
+    card.classList.remove('show');
+  }
+  buildDots();
+}
+
+// ── Main runner — audio drives scene transitions ──
+async function runFrom(idx) {
+  const mySession = sessionId;  // capture at start
+  isPlaying = true;
+  setPlayBtn(true);
+  document.getElementById('replayOverlay').classList.remove('show');
+
+  startProgressRAF(mySession);
+
+  for (let i = idx; i < scenes.length; i++) {
+    if (sessionId !== mySession) return;  // cancelled
+    currentScene = i;
+    renderVisuals(i);
+
+    const result = await speak(scenes[i].text, scenes[i].speaker, mySession);
+    if (result === 'cancelled' || sessionId !== mySession) return;
+
+    // Short natural pause between scenes
+    await new Promise(r => setTimeout(r, 350));
+    if (sessionId !== mySession) return;
+  }
+
+  // Finished all scenes
+  if (sessionId === mySession) {
+    isPlaying = false;
+    setPlayBtn(false);
+    cancelAnimationFrame(rafId);
+    document.getElementById('progressFill').style.width = '100%';
+    document.getElementById('replayOverlay').classList.add('show');
+  }
+}
+
+// ── Controls ──
+function setPlayBtn(playing) {
+  document.getElementById('playIconPath').setAttribute('d', playing ? PAUSE_PATH : PLAY_PATH);
+  document.getElementById('playLabel').textContent = playing ? 'Pause' : 'Play';
+}
+
+function togglePlay() {
+  if (isPlaying) {
+    // Pause
+    hardStop();
+    isPlaying = false;
+    setPlayBtn(false);
+  } else {
+    // Resume from current scene
+    runFrom(currentScene);
+  }
+}
+
+function nextScene() {
+  if (currentScene < scenes.length - 1) {
+    hardStop();
+    currentScene++;
+    renderVisuals(currentScene);
+    if (isPlaying || true) {  // always resume on next
+      isPlaying = true;
+      runFrom(currentScene);
+    }
+  }
+}
+
+function prevScene() {
+  if (currentScene > 0) {
+    hardStop();
+    currentScene--;
+    renderVisuals(currentScene);
+    isPlaying = true;
+    runFrom(currentScene);
+  }
+}
+
+function goTo(idx) {
+  hardStop();
+  currentScene = idx;
+  renderVisuals(idx);
+  isPlaying = true;
+  runFrom(idx);
+}
+
+function replay() {
+  hardStop();
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('replayOverlay').classList.remove('show');
+  currentScene = 0;
+  runFrom(0);
+}
+
+function toggleMute() {
+  isMuted = !isMuted;
+  document.getElementById('muteIconPath').setAttribute('d', isMuted ? MUTED_PATH : UNMUTED_PATH);
+  document.getElementById('muteLabel').textContent = isMuted ? 'Unmute' : 'Mute';
+  document.getElementById('muteBtn').classList.toggle('muted', isMuted);
+  if (isMuted) {
+    synth.cancel();
+    document.getElementById('voiceIndicator').classList.remove('show');
+  } else if (isPlaying) {
+    runFrom(currentScene);
+  }
+}
+
+function setVolume(val) {
+  volume = val / 100;
+  document.getElementById('volLabel').textContent = val + '%';
+}
+
+function buildDots() {
+  const wrap = document.getElementById('dotsWrap');
+  wrap.innerHTML = '';
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.className = 'dot' + (i === currentScene ? ' active' : i < currentScene ? ' done' : '');
+    d.title = `Scene ${i+1}`;
+    d.onclick = () => goTo(i);
+    wrap.appendChild(d);
+  });
+}
+
+// Progress bar click
+document.getElementById('progressTrack').addEventListener('click', function(e) {
+  const pct = (e.clientX - this.getBoundingClientRect().left) / this.offsetWidth;
+  const idx = Math.min(Math.floor(pct * scenes.length), scenes.length - 1);
+  goTo(idx);
+});
+
+// ── Init — show first scene, wait for click to play ──
+renderVisuals(0);
+buildDots();
+document.getElementById('timer').textContent = '0:00 / 0:49';
+
+// Auto-start on first click anywhere
+document.addEventListener('click', function startOnce() {
+  runFrom(0);
+  document.removeEventListener('click', startOnce);
+}, { once: true });
+</script>
+</body>
+</html>
